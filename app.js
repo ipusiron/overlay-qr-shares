@@ -48,6 +48,7 @@
   let cursor = { x: 0, y: 0 };
   let manualMessage = null;
   let copyMessage = null;
+  let copyRevision = 0;
   const fullCanvas = document.createElement('canvas');
   const detectCanvas = document.createElement('canvas');
   const manualBase = document.createElement('canvas');
@@ -417,7 +418,6 @@
     recovered = '';
     revealed = false;
     diagnosis = null;
-    copyMessage = null;
     cameraMessage = { key: announce ? 'readCleared' : 'cameraIdle', args: [] };
     renderReader();
   }
@@ -613,6 +613,11 @@
     renderReader();
   }
   function renderReader() {
+    // A hidden or cleared reading must not inherit a pending clipboard notification.
+    if (!revealed) {
+      copyRevision++;
+      copyMessage = null;
+    }
     let status = t(cameraMessage.key, ...cameraMessage.args);
     if (cameraMessage.reason) status += ' ' + t(cameraMessage.reason);
     if (cameraMessage.retry) status += ' ' + t('readAgain');
@@ -944,8 +949,14 @@
   $('reveal').addEventListener('click', () => { revealed = !revealed; renderReader(); });
   $('copy-result').addEventListener('click', async () => {
     if (!revealed || !recovered) return;
-    try { await navigator.clipboard.writeText(recovered); copyMessage = 'copied'; }
-    catch (_) { copyMessage = 'copyFailed'; }
+    const revision = ++copyRevision;
+    copyMessage = null;
+    renderReader();
+    let message;
+    try { await navigator.clipboard.writeText(recovered); message = 'copied'; }
+    catch (_) { message = 'copyFailed'; }
+    if (revision !== copyRevision) return;
+    copyMessage = message;
     renderReader();
   });
   function positionPointer(event) {
