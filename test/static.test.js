@@ -101,3 +101,10 @@ test('tabs, dialog, focus and reduced-motion styles are present', () => {
   assert.match(read('style.css'), /prefers-reduced-motion:\s*reduce/);
   assert.match(read('theme-init.js'), /prefers-color-scheme: dark/);
 });
+
+test('reader copy notifications belong only to the current revealed result', () => {
+  assert.match(app, /if \(!revealed\) \{\s*copyRevision\+\+;\s*copyMessage = null;/);
+  const copy = app.slice(app.indexOf("$('copy-result').addEventListener"), app.indexOf('function positionPointer'));
+  assert.match(copy, /const revision = \+\+copyRevision;[\s\S]+await navigator\.clipboard\.writeText\(recovered\)/);
+  assert.match(copy, /if \(revision !== copyRevision\) return;\s*copyMessage = message;/);
+});
